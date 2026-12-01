@@ -41,6 +41,7 @@
 ผู้เรียนจะได้เรียนรู้แนวคิดของ Web Application และโครงสร้างการทำงานแบบ Client–Server ในเชิงอธิบาย เพื่อให้เข้าใจบทบาทของเว็บเบราว์เซอร์และฝั่งประมวลผล จากนั้นศึกษาพื้นฐาน HTML สำหรับสร้างโครงสร้างหน้าเว็บ เช่น `<html>`, `<head>`, `<body>`, form, input, button และ table รวมถึง CSS เบื้องต้นสำหรับการตกแต่งหน้าเว็บ ปิดท้ายด้วยการใช้ Bootstrap เพื่อจัด Layout ด้วย Grid System และใช้งาน Component พื้นฐาน พร้อมกิจกรรมสร้างหน้าเว็บฟอร์มอย่างง่าย
 
 [Worksheet 01](resources/worksheet/wst-01-html-css.md)
+
 [Worksheet 02](/resources/worksheet/wst-02-bootstrap.md)
 ---
 
