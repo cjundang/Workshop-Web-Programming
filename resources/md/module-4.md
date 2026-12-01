@@ -1,208 +1,304 @@
-# ชั่วโมงที่ 4 : Backend และฐานข้อมูล SQLite ด้วย Generative AI
+# **ชั่วโมงที่ 4 : Backend และฐานข้อมูล SQLite ด้วย Generative AI**
 
-ต่อยอดจากชั่วโมงที่ 3 ซึ่งเรียนรู้ JSON, Object, Array, Web API และ fetch() โดยเปลี่ยนจาก Public API มาเป็น Backend ของตนเอง ผู้เรียนไม่จำเป็นต้องเขียน Python Backend แต่ต้องออกแบบข้อมูล เปิดระบบ ทดสอบ API และเชื่อมต่อ Frontend ได้
 
-------------------------------------------------------------------------
+ในชั่วโมงที่ 4 จะต่อยอดจากความรู้ดังกล่าว โดยเปลี่ยนจากการใช้ Public API มาเป็นการสร้าง Backend ของตนเองด้วย Generative AI โดยใช้ Python, FastAPI และ SQLite ผู้เรียนไม่จำเป็นต้องเขียนโปรแกรม Backend ด้วยตนเอง แต่ต้องสามารถออกแบบข้อมูล เปิดใช้งาน Backend ทดสอบ API และเชื่อมต่อกับ Frontend ได้
 
-## 1. แนวคิด Backend ใน Web Application
+## **1. แนวคิด Backend ใน Web Application**
 
-### 1.1 ความหมายของ Backend
+### **1.1 ความหมายของ Backend**
 
-Backend คือส่วนที่ทำงานฝั่ง Server รับ HTTP Request ตรวจสอบข้อมูล ประมวลผล ติดต่อฐานข้อมูล และส่ง HTTP Response กลับไปยัง Client
+Backend คือส่วนของระบบ Web Application ที่ทำงานอยู่ฝั่ง Server มีหน้าที่รับคำขอจาก Client ประมวลผล ตรวจสอบข้อมูล ติดต่อฐานข้อมูล และส่งผลลัพธ์กลับไปยัง Client
 
-### 1.2 องค์ประกอบของ Web Application
+หน้าที่สำคัญของ Backend ได้แก่
 
-``` text
-Frontend (HTML + CSS + JavaScript)
-          ↕ HTTP / JSON
-Backend (Python + FastAPI)
-          ↕ SQL
-Database (SQLite)
+- รับ HTTP Request จาก Frontend
+- ตรวจสอบความถูกต้องของข้อมูล
+- เพิ่ม อ่าน แก้ไข และลบข้อมูล
+- ติดต่อฐานข้อมูล
+- ส่ง HTTP Response กลับไปยัง Frontend
+
+Backend ไม่ใช่ส่วนที่ผู้ใช้งานมองเห็นโดยตรง แต่เป็นส่วนที่ทำให้ Web Application สามารถจัดการข้อมูลได้จริง
+
+### **1.2 องค์ประกอบของ Web Application**
+
+**Frontend**\
+HTML + CSS + JavaScript
+
+แสดงผลและรับข้อมูลจากผู้ใช้
+
+HTTP Request / Response — JSON
+
+**Backend**\
+Python + FastAPI
+
+รับคำขอและประมวลผลข้อมูล
+
+SQL — Read / Write
+
+**Database**\
+SQLite
+
+จัดเก็บข้อมูลอย่างถาวร
+
+| องค์ประกอบ  | เทคโนโลยี             | หน้าที่                        |
+| ----------- | --------------------- | ------------------------------ |
+| Frontend    | HTML, CSS, JavaScript | ติดต่อกับผู้ใช้                |
+| Backend     | Python, FastAPI       | ประมวลผลคำขอ                   |
+| Database    | SQLite                | จัดเก็บข้อมูล                  |
+| Web API     | HTTP, REST            | เชื่อมต่อ Frontend และ Backend |
+| Data Format | JSON                  | แลกเปลี่ยนข้อมูล               |
+
+### **1.3 ความเชื่อมโยงกับบทเรียนที่ผ่านมา**
+
+ในชั่วโมงที่ 3 ผู้เรียนเรียกข้อมูลจาก Public API ด้วยคำสั่ง
+
 ```
-
-  องค์ประกอบ     เทคโนโลยี                หน้าที่
-  ------------- ----------------------- --------------
-  Frontend      HTML, CSS, JavaScript   ติดต่อผู้ใช้
-  Backend       Python, FastAPI         ประมวลผลคำขอ
-  Database      SQLite                  จัดเก็บข้อมูล
-  Web API       HTTP, REST              เชื่อมต่อระบบ
-  Data Format   JSON                    แลกเปลี่ยนข้อมูล
-
-### 1.3 ความเชื่อมโยงกับบทเรียนที่ผ่านมา
-
-ชั่วโมงที่ 3:
-
-``` javascript
 fetch("https://jsonplaceholder.typicode.com/users")
 ```
 
-ชั่วโมงที่ 4:
+ในชั่วโมงนี้ ผู้เรียนจะเรียกข้อมูลจาก Backend ที่สร้างขึ้นเอง
 
-``` javascript
+```
 fetch("http://127.0.0.1:8000/employees")
 ```
 
-หลักการเรียก API เหมือนเดิม แต่เปลี่ยน URL และ Attribute ให้ตรงกับระบบใหม่
+หลักการทำงานของ JavaScript ยังคงเหมือนเดิม แต่เปลี่ยนแหล่งข้อมูลจาก Public API มาเป็น Local API ที่สามารถจัดการและบันทึกข้อมูลลงฐานข้อมูลของตนเองได้
 
-------------------------------------------------------------------------
+## **2. แนวคิดฐานข้อมูล SQLite**
 
-## 2. แนวคิดฐานข้อมูล SQLite
+### **2.1 ความหมายของฐานข้อมูล**
 
-### 2.1 ความหมายของฐานข้อมูล
+ฐานข้อมูล (Database) คือระบบที่ใช้จัดเก็บข้อมูลอย่างเป็นระบบ เพื่อให้สามารถเพิ่ม ค้นหา แก้ไข และลบข้อมูลได้อย่างมีประสิทธิภาพ
 
-SQLite เป็นระบบจัดการฐานข้อมูลเชิงสัมพันธ์ที่จัดเก็บข้อมูลในไฟล์ เช่น `database.db` ไม่ต้องติดตั้ง Database Server แยกต่างหาก รองรับ SQL หลายตาราง และความสัมพันธ์ระหว่างตาราง ข้อมูลยังคงอยู่หลังปิดโปรแกรม
+SQLite เป็นระบบจัดการฐานข้อมูลเชิงสัมพันธ์ (Relational Database Management System) ที่จัดเก็บข้อมูลไว้ในไฟล์ โดยไม่จำเป็นต้องติดตั้ง Database Server แยกต่างหาก
 
-### 2.2 เปรียบเทียบระบบ
+[▷ Best SQLite Course Online](https://images.openai.com/static-rsc-4/JskisXVPtbHvr9eyITeToJGKT2k8O37y_IhEKqM8XMxlIw2iSIp8W_ZaDOsNwpabAdTQCQrsv0d-fqRBSrB4KhB_FU-4h-NuSg4ooJW4EaL4MJMgARdpIXF4XA3hoJQNUJcmbU_ZnF80mwXV7O0WbYNNnaA7tnNvtIKRzgeTEiY?purpose=inline)
 
-  คุณสมบัติ              JSONPlaceholder   JSON Server   FastAPI + SQLite
-  ------------------- ----------------- ------------- ------------------
-  REST API และ JSON   รองรับ             รองรับ         รองรับ
-  เพิ่มและแก้ไขข้อมูล      จำลอง             รองรับ         รองรับ
-  บันทึกข้อมูลจริง         ไม่ได้              JSON File     SQLite
-  ความสัมพันธ์           จำลอง             จำกัด          Foreign Key
-  Validation          จำกัด              จำกัด          รองรับ
+**SQLite**
 
-### 2.3 โครงสร้างข้อมูลแบบตาราง
+ฐานข้อมูลขนาดเล็กที่เหมาะสำหรับการเรียนรู้ การพัฒนาโปรแกรมต้นแบบ และ Web Application ขนาดเล็ก
+
+คุณสมบัติสำคัญของ SQLite
+
+- ไม่จำเป็นต้องเปิด Database Server
+- จัดเก็บฐานข้อมูลในรูปแบบไฟล์ เช่น `database.db`
+- รองรับคำสั่ง SQL
+- รองรับหลายตารางและความสัมพันธ์ระหว่างตาราง
+- ข้อมูลยังคงอยู่หลังจากปิดโปรแกรม
+
+### **2.2 เปรียบเทียบ Fake JSON API, JSON Server และ SQLite Backend**
+
+| คุณสมบัติ                   | JSONPlaceholder | JSON Server | FastAPI + SQLite |
+| --------------------------- | --------------- | ----------- | ---------------- |
+| เรียกข้อมูลผ่าน API         | ได้             | ได้         | ได้              |
+| ส่งข้อมูลแบบ JSON           | ได้             | ได้         | ได้              |
+| เพิ่มและแก้ไขข้อมูล         | จำลอง           | ได้         | ได้              |
+| บันทึกข้อมูลจริง            | ไม่ได้          | JSON File   | SQLite           |
+| ความสัมพันธ์ระหว่างตาราง    | ข้อมูลจำลอง     | จำกัด       | รองรับ           |
+| ตรวจสอบความถูกต้องของข้อมูล | จำกัด           | จำกัด       | รองรับ           |
+| กำหนด API เอง               | ไม่ได้          | จำกัด       | ได้              |
+
+ข้อแตกต่างสำคัญคือ เมื่อเพิ่มข้อมูลผ่าน JSONPlaceholder ระบบจะจำลองผลลัพธ์ของการเพิ่มข้อมูล แต่เมื่อเพิ่มข้อมูลผ่าน FastAPI ที่เชื่อมต่อ SQLite ข้อมูลจะถูกบันทึกลงฐานข้อมูลจริง
+
+### **2.3 โครงสร้างข้อมูลแบบตาราง**
+
+ตัวอย่างตาราง Employee
+
+| emid | name    | salary | depid |
+| ---- | ------- | ------ | ----- |
+| 1    | Alice   | 25000  | 1     |
+| 2    | Bob     | 28000  | 2     |
+| 3    | Charlie | 32000  | 1     |
+| 4    | David   | 30000  | 3     |
+| 5    | Emma    | 27000  | 2     |
+
+ตัวอย่างตาราง Department
+
+| depid | dep_name               |
+| ----- | ---------------------- |
+| 1     | Information Technology |
+| 2     | Accounting             |
+| 3     | Marketing              |
+| 4     | Human Resources        |
+| 5     | Administration         |
+
+ข้อมูลในฐานข้อมูลถูกจัดเก็บในรูปแบบตาราง (Table) ประกอบด้วยแถว (Row) และคอลัมน์ (Column)
+
+## **3. การออกแบบข้อมูลด้วย Data Dictionary**
+
+### **3.1 ความหมายของ Data Dictionary**
+
+Data Dictionary คือเอกสารที่อธิบายโครงสร้างข้อมูลของระบบ เช่น ชื่อตาราง ชื่อ Attribute ชนิดข้อมูล และความสัมพันธ์ระหว่างข้อมูล
+
+ในบทเรียนนี้จะใช้ Data Dictionary แบบย่อ เพื่อเป็นข้อมูลนำเข้าสำหรับ Generative AI
+
+ตัวอย่าง
+
+```
+Employee(emid, name, salary, depid)
+Department(depid, dep_name)
+```
+
+จากตัวอย่าง ระบบประกอบด้วยสองตาราง ได้แก่ Employee และ Department
+
+### **3.2 ชนิดข้อมูล (Data Type)**
+
+ชนิดข้อมูลที่ใช้บ่อยในการสร้างฐานข้อมูล SQLite
+
+| Data Type | ความหมาย     | ตัวอย่าง         |
+| --------- | ------------ | ---------------- |
+| INTEGER   | จำนวนเต็ม    | 1, 20, 100       |
+| REAL      | จำนวนจริง    | 25.50, 35000.75  |
+| TEXT      | ข้อความ      | Alice, Marketing |
+| BLOB      | ข้อมูลไบนารี | รูปภาพหรือไฟล์   |
+
+ตัวอย่าง Data Dictionary ฉบับสมบูรณ์
 
 **Employee**
 
-  emid   name        salary depid
-  ------ --------- -------- -------
-  1      Alice        25000 1
-  2      Bob          28000 2
-  3      Charlie      32000 1
-  4      David        30000 3
-  5      Emma         27000 2
+| Attribute | Data Type | ความหมาย    |
+| --------- | --------- | ----------- |
+| emid      | INTEGER   | รหัสพนักงาน |
+| name      | TEXT      | ชื่อพนักงาน |
+| salary    | REAL      | เงินเดือน   |
+| depid     | INTEGER   | รหัสแผนก    |
 
 **Department**
 
-  depid   dep_name
-  ------- ------------------------
-  1       Information Technology
-  2       Accounting
-  3       Marketing
-  4       Human Resources
-  5       Administration
+| Attribute | Data Type | ความหมาย |
+| --------- | --------- | -------- |
+| depid     | INTEGER   | รหัสแผนก |
+| dep_name  | TEXT      | ชื่อแผนก |
 
-ตารางประกอบด้วยแถว (Row) และคอลัมน์ (Column)
+### **3.3 Primary Key และ Foreign Key**
 
-------------------------------------------------------------------------
+Primary Key (PK) คือ Attribute ที่ใช้ระบุข้อมูลแต่ละรายการให้แตกต่างกัน
 
-## 3. การออกแบบข้อมูลด้วย Data Dictionary
+Foreign Key (FK) คือ Attribute ที่ใช้อ้างอิงข้อมูลในอีกตารางหนึ่ง
 
-### 3.1 ความหมาย
+Department.depid เป็น Primary Key และ Employee.depid เป็น Foreign Key
 
-Data Dictionary อธิบายโครงสร้างข้อมูล ชื่อตาราง Attribute ชนิดข้อมูล และความสัมพันธ์ ในบทเรียนนี้ใช้รูปแบบย่อเป็นข้อมูลนำเข้าสำหรับ AI
+จากตัวอย่าง แผนกหนึ่งสามารถมีพนักงานได้หลายคน เรียกว่าความสัมพันธ์แบบ One-to-Many
 
-``` text
-Employee(emid, name, salary, depid)
-Department(depid, dep_name)
-```
+ผู้เรียนไม่จำเป็นต้องเขียนคำสั่ง SQL สำหรับสร้างความสัมพันธ์ แต่ต้องเข้าใจว่าข้อมูลทั้งสองตารางเชื่อมโยงกันอย่างไร
 
-### 3.2 ชนิดข้อมูล
+## **4. แนวคิด CRUD และ REST API**
 
-  Data Type   ความหมาย    ตัวอย่าง
-  ----------- ----------- ----------
-  INTEGER     จำนวนเต็ม    1
-  REAL        จำนวนจริง    25000.50
-  TEXT        ข้อความ      Alice
-  BLOB        ข้อมูลไบนารี   ไฟล์
+### **4.1 ความหมายของ CRUD**
 
-  Table        Attribute   Type      Constraint        ความหมาย
-  ------------ ----------- --------- ----------------- -----------
-  Employee     emid        INTEGER   PK                รหัสพนักงาน
-  Employee     name        TEXT      NOT NULL          ชื่อ
-  Employee     salary      REAL      NOT NULL, \>= 0   เงินเดือน
-  Employee     depid       INTEGER   FK, NOT NULL      รหัสแผนก
-  Department   depid       INTEGER   PK                รหัสแผนก
-  Department   dep_name    TEXT      NOT NULL          ชื่อแผนก
+CRUD คือการดำเนินการพื้นฐานสำหรับจัดการข้อมูลในฐานข้อมูล ประกอบด้วย Create, Read, Update และ Delete
 
-### 3.3 Primary Key และ Foreign Key
+## **Create**
 
-Primary Key ใช้ระบุข้อมูลแต่ละรายการให้แตกต่างกัน Foreign Key ใช้อ้างอิงข้อมูลในอีกตารางหนึ่ง
+เพิ่มข้อมูลใหม่
 
-``` mermaid
-erDiagram
-    DEPARTMENT ||--o{ EMPLOYEE : contains
-    DEPARTMENT {
-        int depid PK
-        string dep_name
-    }
-    EMPLOYEE {
-        int emid PK
-        string name
-        float salary
-        int depid FK
-    }
-```
+HTTP POST · SQL INSERT
 
-แผนกหนึ่งมีพนักงานได้หลายคน (One-to-Many) ผู้เรียนไม่ต้องเขียน SQL แต่ต้องเข้าใจความสัมพันธ์
+## **Read**
 
-------------------------------------------------------------------------
+อ่านข้อมูล
 
-## 4. แนวคิด CRUD และ REST API
+HTTP GET · SQL SELECT
 
-### 4.1 CRUD และ HTTP Method
+## **Update**
 
-  CRUD     HTTP Method   SQL      ตัวอย่าง
-  -------- ------------- -------- -----------
-  Create   POST          INSERT   เพิ่มพนักงาน
-  Read     GET           SELECT   อ่านข้อมูล
-  Update   PUT           UPDATE   แก้ไขข้อมูล
-  Delete   DELETE        DELETE   ลบข้อมูล
+แก้ไขข้อมูล
 
-### 4.2 API Endpoint
+HTTP PUT · SQL UPDATE
 
-  Method   Endpoint         ความหมาย
-  -------- ---------------- -----------
-  GET      /employees       อ่านทั้งหมด
-  GET      /employees/1     อ่านตามรหัส
-  POST     /employees       เพิ่ม
-  PUT      /employees/1     แก้ไข
-  DELETE   /employees/1     ลบ
-  GET      /departments     อ่านทั้งหมด
-  GET      /departments/1   อ่านตามรหัส
-  POST     /departments     เพิ่ม
-  PUT      /departments/1   แก้ไข
-  DELETE   /departments/1   ลบ
+## **Delete**
 
-### 4.3 HTTP Status Code
+ลบข้อมูล
 
-  Code                        ความหมาย
-  --------------------------- -------------------------
-  200 OK                      สำเร็จ
-  201 Created                 เพิ่มสำเร็จ
-  204 No Content              สำเร็จ ไม่มี Response Body
-  404 Not Found               ไม่พบข้อมูล
-  409 Conflict                ข้อมูลขัดแย้ง
-  422 Unprocessable Content   ข้อมูลไม่ผ่าน Validation
-  500 Internal Server Error   Server ผิดพลาด
+HTTP DELETE · SQL DELETE
 
-------------------------------------------------------------------------
+### **4.2 ความสัมพันธ์ระหว่าง CRUD, HTTP และ SQL**
 
-## 5. การสร้าง Backend ด้วย Generative AI
+| CRUD   | HTTP Method | SQL    | ตัวอย่าง           |
+| ------ | ----------- | ------ | ------------------ |
+| Create | POST        | INSERT | เพิ่มพนักงาน       |
+| Read   | GET         | SELECT | อ่านรายชื่อพนักงาน |
+| Update | PUT         | UPDATE | แก้ไขเงินเดือน     |
+| Delete | DELETE      | DELETE | ลบพนักงาน          |
 
-### 5.1 แนวคิด
+### **4.3 ตัวอย่าง API Endpoint**
 
-Data Dictionary → Master Prompt → Generative AI → FastAPI → SQLite
+API Endpoint คือ URL ที่กำหนดไว้สำหรับเรียกใช้งานข้อมูลหรือบริการจาก Backend
 
-ผู้เรียนรับผิดชอบการกำหนดข้อมูลและตรวจสอบผลลัพธ์ ไม่ใช่การเขียน Python Backend เอง
+| Method | Endpoint         | ความหมาย           |
+| ------ | ---------------- | ------------------ |
+| GET    | `/employees`     | อ่านพนักงานทั้งหมด |
+| GET    | `/employees/1`   | อ่านพนักงานรหัส 1  |
+| POST   | `/employees`     | เพิ่มพนักงาน       |
+| PUT    | `/employees/1`   | แก้ไขพนักงานรหัส 1 |
+| DELETE | `/employees/1`   | ลบพนักงานรหัส 1    |
+| GET    | `/departments`   | อ่านแผนกทั้งหมด    |
+| GET    | `/departments/1` | อ่านแผนกรหัส 1     |
+| POST   | `/departments`   | เพิ่มแผนก          |
+| PUT    | `/departments/1` | แก้ไขแผนกรหัส 1    |
+| DELETE | `/departments/1` | ลบแผนกรหัส 1       |
 
-### 5.2 Master Prompt พร้อมคัดลอก
+### **4.4 HTTP Status Code**
 
-> คัดลอกข้อความในกรอบต่อไปนี้ไปใช้กับ Generative AI
+HTTP Status Code คือรหัสที่ Server ใช้แจ้งผลการประมวลผลคำขอ
 
-``` text
+| Status Code               | ความหมาย                             |
+| ------------------------- | ------------------------------------ |
+| 200 OK                    | ดำเนินการสำเร็จ                      |
+| 201 Created               | เพิ่มข้อมูลสำเร็จ                    |
+| 204 No Content            | ดำเนินการสำเร็จโดยไม่มีข้อมูลส่งกลับ |
+| 404 Not Found             | ไม่พบข้อมูล                          |
+| 409 Conflict              | ข้อมูลขัดแย้งกับข้อกำหนด             |
+| 422 Unprocessable Content | ข้อมูลไม่ผ่านการตรวจสอบ              |
+| 500 Internal Server Error | Server ทำงานผิดพลาด                  |
+
+## **5. การสร้าง Backend ด้วย Generative AI**
+
+### **5.1 แนวคิดการใช้ AI สร้าง Backend**
+
+ผู้เรียนไม่จำเป็นต้องเขียน Python Backend ด้วยตนเอง แต่สามารถใช้ Generative AI สร้างโปรแกรมจากข้อกำหนดที่ออกแบบไว้
+
+**Data Dictionary**
+
+กำหนดโครงสร้างข้อมูล
+
+**Master Prompt**
+
+กำหนดเทคโนโลยีและข้อกำหนด
+
+**Generative AI**
+
+สร้าง Source Code
+
+**Python + FastAPI**
+
+เปิดบริการ Web API
+
+**SQLite**
+
+จัดเก็บข้อมูลจริง
+
+สิ่งที่ผู้เรียนต้องรับผิดชอบคือการกำหนดข้อมูลนำเข้าและตรวจสอบผลลัพธ์ที่ AI สร้างขึ้น ไม่ใช่เพียงคัดลอกโปรแกรมโดยไม่เข้าใจการทำงาน
+
+### **5.2 Master Prompt สำหรับสร้าง Backend**
+
+ให้ผู้เรียนคัดลอก Prompt ต่อไปนี้ไปใช้กับ Generative AI
+
 # Simple Backend Generator
 
 คุณคือ Backend Developer ที่เชี่ยวชาญ Python, FastAPI และ SQLite
+
 จงสร้าง REST API สำหรับ Web Application ที่พัฒนาด้วย HTML, CSS และ JavaScript โดยผู้ใช้งานเป็นนักเรียนที่เคยเรียน JSON และ Fetch API แต่ยังไม่เคยเขียน Backend
 
 ## Input Data Dictionary
+
+```
 Employee(emid, name, salary, depid)
 Department(depid, dep_name)
+```
 
 ## Requirements
+
 1. ใช้ Python, FastAPI, sqlite3, Pydantic และ Uvicorn
 2. วิเคราะห์ Data Type, Primary Key และ Foreign Key
 3. สร้างฐานข้อมูล SQLite ชื่อ database.db โดยอัตโนมัติ
@@ -219,7 +315,7 @@ Department(depid, dep_name)
 14. เปิดใช้งาน Foreign Key ทุก Database Connection
 15. ใช้ Parameterized SQL Query เพื่อป้องกัน SQL Injection
 16. ปิด Database Connection หลังใช้งาน
-17. ใช้ CORS รองรับ http://localhost:5500 และ http://127.0.0.1:5500
+17. ใช้ CORS รองรับ localhost และ 127.0.0.1 ที่ Port 5500
 18. รองรับ Swagger UI ที่ /docs
 19. ไม่ต้องสร้าง Authentication หรือ Frontend
 20. ไม่ต้องใช้ ORM หรือ Docker
@@ -228,14 +324,18 @@ Department(depid, dep_name)
 23. กำหนดให้ Primary Key แบบจำนวนเต็มสร้างโดยระบบ และไม่อนุญาตให้แก้ไขผ่าน PUT
 
 ## Project Structure
+
+```
 backend/
 ├── main.py
 ├── requirements.txt
 └── README.md
+```
 
 รวม Backend ไว้ใน main.py เพียงไฟล์เดียว
 
 ## Output
+
 - Data Dictionary ฉบับสมบูรณ์
 - Source Code ทุกไฟล์
 - ตาราง API Endpoints
@@ -245,33 +345,57 @@ backend/
 - สมมติฐานที่ใช้ในการออกแบบฐานข้อมูล
 
 สร้างโปรแกรมให้สมบูรณ์พร้อมรัน และรวบรวมเป็น backend.zip สำหรับดาวน์โหลดหากสามารถสร้างไฟล์ได้
-อธิบายเป็นภาษาไทยสำหรับผู้เรียนระดับเริ่มต้น ไม่ต้องอธิบาย Python ทุกบรรทัด และไม่กล่าวอ้างว่าโปรแกรมผ่านการทดสอบหากไม่ได้รันจริง
+
+อธิบายเป็นภาษาไทยที่เหมาะสำหรับผู้เรียนระดับเริ่มต้น ไม่ต้องอธิบาย Python ทุกบรรทัด และไม่กล่าวอ้างว่าโปรแกรมผ่านการทดสอบหากไม่ได้รันจริง
+
+### **5.3 โครงสร้างไฟล์ที่ได้รับจาก AI**
+
+```
+backend/
+├── main.py
+├── requirements.txt
+├── README.md
+└── database.db
 ```
 
-### 5.3 โครงสร้างไฟล์
+| ไฟล์               | หน้าที่                                   |
+| ------------------ | ----------------------------------------- |
+| `main.py`          | โปรแกรม Backend และ REST API              |
+| `requirements.txt` | รายชื่อ Python Library ที่ต้องติดตั้ง     |
+| `README.md`        | คู่มือการใช้งาน                           |
+| `database.db`      | ฐานข้อมูลที่ถูกสร้างเมื่อเปิดระบบครั้งแรก |
 
-  ไฟล์                หน้าที่
-  ------------------ ------------------------
-  main.py            Backend และ REST API
-  requirements.txt   Python Dependencies
-  README.md          คู่มือ
-  database.db        ฐานข้อมูลที่สร้างเมื่อเปิดระบบ
+ผู้เรียนต้องเข้าใจหน้าที่ของแต่ละไฟล์ แต่ไม่จำเป็นต้องจดจำ Source Code ภายใน `main.py`
 
-------------------------------------------------------------------------
+## **6. กิจกรรมปฏิบัติ : สร้างและเปิดใช้งาน Backend**
 
-## 6. กิจกรรมปฏิบัติ : สร้างและเปิดใช้งาน Backend
+### **6.1 กรณีศึกษา : Employee Management System**
 
-### 6.1 กรณีศึกษา Employee Management System
+กำหนดให้ผู้เรียนสร้าง Backend สำหรับระบบจัดการข้อมูลพนักงาน โดยระบบต้องสามารถจัดการข้อมูลพนักงานและแผนกได้
 
-ระบบจัดการพนักงานและแผนก รองรับ CRUD และจัดเก็บข้อมูลจริงใน SQLite
+ความสามารถของระบบ ได้แก่
 
-### 6.2 ขั้นตอนที่ 1 : กำหนด Data Dictionary
+- แสดงรายชื่อพนักงาน
+- เพิ่มข้อมูลพนักงาน
+- แก้ไขข้อมูลพนักงาน
+- ลบข้อมูลพนักงาน
+- แสดงข้อมูลแผนก
+- จัดเก็บข้อมูลลง SQLite
 
-นำ Data Dictionary ในหัวข้อ 3 ไปใส่ใน Master Prompt แล้วให้ AI สร้าง Backend
+### **6.2 ขั้นตอนที่ 1 : กำหนด Data Dictionary**
 
-### 6.3 ขั้นตอนที่ 2 : เตรียม Project
+```
+Employee(emid, name, salary, depid)
+Department(depid, dep_name)
+```
 
-``` text
+นำ Data Dictionary ไปใส่ใน Master Prompt จากหัวข้อที่ 5 แล้วให้ Generative AI สร้าง Backend
+
+### **6.3 ขั้นตอนที่ 2 : เตรียม Project**
+
+สร้างโฟลเดอร์ชื่อ `employee-management` และนำไฟล์ Backend ที่ได้รับจาก AI มาจัดเก็บ
+
+```
 employee-management/
 ├── backend/
 │   ├── main.py
@@ -283,124 +407,342 @@ employee-management/
 
 เปิดโฟลเดอร์ด้วย Visual Studio Code
 
-### 6.4 ขั้นตอนที่ 3 : ติดตั้ง Python Library
+### **6.4 ขั้นตอนที่ 3 : ติดตั้ง Python Library**
 
-``` bash
+เปิด Terminal ใน Visual Studio Code
+
+ตรวจสอบการติดตั้ง Python
+
+```
 python --version
+```
+
+เข้าสู่โฟลเดอร์ Backend
+
+```
 cd backend
+```
+
+สร้าง Virtual Environment
+
+```
 python -m venv .venv
 ```
 
-Windows PowerShell:
+สำหรับ Windows PowerShell
 
-``` powershell
+```
 .\.venv\Scripts\Activate.ps1
 ```
 
-macOS และ Linux (ใช้ python3 หากไม่มีคำสั่ง python):
+สำหรับ macOS และ Linux
 
-``` bash
+```
 source .venv/bin/activate
 ```
 
-``` bash
+ติดตั้ง Library ที่จำเป็น
+
+```
 python -m pip install -r requirements.txt
 ```
 
-FastAPI ใช้สร้าง API, Uvicorn เปิด Server, Pydantic ตรวจสอบข้อมูล และ sqlite3 เป็นไลบรารีมาตรฐานของ Python สำหรับ SQLite
+Library ที่ใช้ในบทเรียนนี้
 
-### 6.5 ขั้นตอนที่ 4 : เปิด Backend Server
+| Library  | หน้าที่                                    |
+| -------- | ------------------------------------------ |
+| FastAPI  | สร้าง Web API                              |
+| Uvicorn  | เปิด Web Server                            |
+| Pydantic | ตรวจสอบข้อมูล                              |
+| sqlite3  | ติดต่อฐานข้อมูล SQLite ซึ่งมีอยู่ใน Python |
 
-``` bash
+### **6.5 ขั้นตอนที่ 4 : เปิด Backend Server**
+
+```
 python -m uvicorn main:app --reload
 ```
 
-ตัวอย่างข้อความที่คาดว่าจะได้รับ:
+ตัวอย่างข้อความที่คาดว่าจะปรากฏใน Terminal
 
-``` text
-INFO: Application startup complete.
-INFO: Uvicorn running on http://127.0.0.1:8000
+Terminal — Uvicorn
+
+INFO:     Started server process
+
+INFO:     Waiting for application startup.
+
+INFO:     Application startup complete.
+
+INFO:     Uvicorn running on [http://127.0.0.1:8000](http://127.0.0.1:8000?utm_source=chatgpt.com)
+
+เมื่อ Server ทำงานแล้ว ผู้เรียนสามารถเรียก API ผ่าน URL
+
+```
+http://127.0.0.1:8000/employees
 ```
 
--   API: http://127.0.0.1:8000/employees
--   Swagger UI: http://127.0.0.1:8000/docs
+และสามารถเปิดเอกสาร API ได้ที่
 
-127.0.0.1 คือ IP ของเครื่องตนเอง, 8000 คือ Port และ /employees คือ Endpoint
+```
+http://127.0.0.1:8000/docs
+```
 
-------------------------------------------------------------------------
+ความหมายของ URL
 
-## 7. กิจกรรมปฏิบัติ : ทดสอบ Web API ด้วย Swagger UI
+http\://
 
-### 7.1 Swagger UI
+127.0.0.1
 
-เปิด http://127.0.0.1:8000/docs เลือก Endpoint กด Try it out แล้ว Execute ตรวจสอบ Response Body และ Status Code
+:8000
 
-### 7.2 อ่านข้อมูล (GET)
+/employees
 
-`GET /employees`
+http\://
 
-ตัวอย่างบางส่วนของ JSON Response:
+Protocol สำหรับสื่อสาร
 
-``` json
+127.0.0.1
+
+IP Address ของเครื่องตนเอง
+
+8000
+
+Port ของ Backend Server
+
+/employees
+
+API Endpoint
+
+## **7. กิจกรรมปฏิบัติ : ทดสอบ Web API ด้วย Swagger UI**
+
+### **7.1 ความหมายของ Swagger UI**
+
+Swagger UI คือเครื่องมือสำหรับแสดงรายละเอียดและทดสอบ Web API ผ่าน Web Browser โดยไม่จำเป็นต้องเขียน JavaScript
+
+FastAPI สามารถสร้าง Swagger UI จากโครงสร้างของ API โดยอัตโนมัติ
+
+เปิด Web Browser แล้วเข้าสู่
+
+```
+http://127.0.0.1:8000/docs
+```
+
+[Medium](https://images.openai.com/static-rsc-4/TY7UIzwM2L0e5oQ4m6Nfr_esLUVPw_7y89iJvCEi1lRANNDhOk76D1dpAKgSDQkT_CP0Qyeg-k8pg4uSZCFrGpGNTwMr0nFn3dFV3YFB7UTjt953cncley0WlUUFAFvlgUyWkOzy-AcjD0STAjhaKZMajOndG81dCRH26v9uqe0?purpose=inline)
+
+[medium.com](https://medium.com/%40suganthi2496/fastapi-crud-operations-simplified-from-setup-to-implementation-c2d0b3449199?utm_source=chatgpt.com)
+
+ตัวอย่างลักษณะหน้าจอ Swagger UI โดย Endpoint จริงขึ้นอยู่กับโปรแกรมที่ AI สร้างขึ้น
+
+### **7.2 ตัวอย่างที่ 1 : อ่านข้อมูลทั้งหมด (GET)**
+
+เลือก Endpoint
+
+```
+GET /employees
+```
+
+ขั้นตอนการทดลอง
+
+1. เลือก GET `/employees`
+2. กด Try it out
+3. กด Execute
+4. ตรวจสอบ Response Body
+5. ตรวจสอบ HTTP Status Code
+
+ตัวอย่าง JSON Response
+
+```
 [
-  {"emid": 1, "name": "Alice", "salary": 25000, "depid": 1},
-  {"emid": 2, "name": "Bob", "salary": 28000, "depid": 2}
+    {
+        "emid": 1,
+        "name": "Alice",
+        "salary": 25000,
+        "depid": 1
+    },
+    {
+        "emid": 2,
+        "name": "Bob",
+        "salary": 28000,
+        "depid": 2
+    }
 ]
 ```
 
-### 7.3 เพิ่มข้อมูล (POST)
+ข้อมูลที่ได้รับเป็น JSON Array ซึ่งมีลักษณะเดียวกับข้อมูลที่ผู้เรียนได้รับจาก Public API ในชั่วโมงที่ 3
 
-`POST /employees`
+### **7.3 ตัวอย่างที่ 2 : เพิ่มข้อมูล (POST)**
 
-``` json
-{"name": "Frank", "salary": 29000, "depid": 1}
+เลือก Endpoint
+
+```
+POST /employees
 ```
 
-ตัวอย่าง Response (201 Created):
+กำหนด Request Body
 
-``` json
-{"emid": 6, "name": "Frank", "salary": 29000, "depid": 1}
+```
+{
+    "name": "Frank",
+    "salary": 29000,
+    "depid": 1
+}
 ```
 
-ระบบสร้าง emid โดยอัตโนมัติ ให้ใช้รหัสที่ได้รับจริงในขั้นตอนต่อไป
+ตัวอย่าง Response
 
-### 7.4 แก้ไขข้อมูล (PUT)
-
-`PUT /employees/6`
-
-``` json
-{"name": "Frank", "salary": 35000, "depid": 1}
+```
+{
+    "emid": 6,
+    "name": "Frank",
+    "salary": 29000,
+    "depid": 1
+}
 ```
 
-ตัวอย่าง Response (200 OK):
+HTTP Status Code ที่คาดหวัง
 
-``` json
-{"emid": 6, "name": "Frank", "salary": 35000, "depid": 1}
+```
+201 Created
 ```
 
-### 7.5 ลบข้อมูล (DELETE)
+สังเกตว่าไม่จำเป็นต้องกำหนด `emid` เนื่องจาก Backend ถูกกำหนดให้สร้างรหัสพนักงานโดยอัตโนมัติ
 
-`DELETE /employees/6`
+### **7.4 ตัวอย่างที่ 3 : แก้ไขข้อมูล (PUT)**
 
-คาดหวัง 204 No Content แล้วเรียก GET /employees เพื่อตรวจสอบว่าข้อมูลถูกลบ
+เลือก Endpoint
 
-------------------------------------------------------------------------
+```
+PUT /employees/6
+```
 
-## 8. กิจกรรมปฏิบัติ : เชื่อมต่อ Frontend กับ Backend
+กำหนด Request Body
 
-### 8.1 การอ่านข้อมูลด้วย fetch()
+```
+{
+    "name": "Frank",
+    "salary": 35000,
+    "depid": 1
+}
+```
 
-``` javascript
+ตัวอย่าง Response
+
+```
+{
+    "emid": 6,
+    "name": "Frank",
+    "salary": 35000,
+    "depid": 1
+}
+```
+
+ข้อมูลเงินเดือนถูกเปลี่ยนจาก 29,000 เป็น 35,000
+
+### **7.5 ตัวอย่างที่ 4 : ลบข้อมูล (DELETE)**
+
+เลือก Endpoint
+
+```
+DELETE /employees/6
+```
+
+HTTP Status Code ที่คาดหวัง
+
+```
+204 No Content
+```
+
+ทดลองเรียก `GET /employees` อีกครั้งเพื่อตรวจสอบว่าข้อมูลถูกลบออกแล้ว
+
+### **7.6 ทดลองการทำงานของ CRUD**
+
+ตัวอย่างต่อไปนี้เป็นระบบจำลองสำหรับทำความเข้าใจการเปลี่ยนแปลงข้อมูลเมื่อเรียกใช้ HTTP Method แต่ละประเภท
+
+**CRUD API Simulator**
+
+ระบบจำลอง
+
+GETPOSTPUTDELETE
+
+GET /employees
+
+
+
+Execute Request
+
+**Response**
+
+200 OK
+
+[\
+&#x20; {\
+&#x20;   "emid": 1,\
+&#x20;   "name": "Alice",\
+&#x20;   "salary": 25000,\
+&#x20;   "depid": 1\
+&#x20; },\
+&#x20; {\
+&#x20;   "emid": 2,\
+&#x20;   "name": "Bob",\
+&#x20;   "salary": 28000,\
+&#x20;   "depid": 2\
+&#x20; },\
+&#x20; {\
+&#x20;   "emid": 3,\
+&#x20;   "name": "Charlie",\
+&#x20;   "salary": 32000,\
+&#x20;   "depid": 1\
+&#x20; },\
+&#x20; {\
+&#x20;   "emid": 4,\
+&#x20;   "name": "David",\
+&#x20;   "salary": 30000,\
+&#x20;   "depid": 3\
+&#x20; },\
+&#x20; {\
+&#x20;   "emid": 5,\
+&#x20;   "name": "Emma",\
+&#x20;   "salary": 27000,\
+&#x20;   "depid": 2\
+&#x20; }\
+]
+
+**Database Table: Employee**
+
+| emid | name    | salary | depid |
+| ---- | ------- | ------ | ----- |
+| 1    | Alice   | 25,000 | 1     |
+| 2    | Bob     | 28,000 | 2     |
+| 3    | Charlie | 32,000 | 1     |
+| 4    | David   | 30,000 | 3     |
+| 5    | Emma    | 27,000 | 2     |
+
+จำนวนข้อมูล: 5 รายการ
+
+Reset
+
+ระบบจำลองนี้ใช้สำหรับทำความเข้าใจ CRUD เท่านั้น ไม่ได้เชื่อมต่อกับ SQLite จริง ผู้เรียนต้องทดสอบโปรแกรมที่สร้างขึ้นผ่าน Swagger UI อีกครั้ง
+
+## **8. กิจกรรมปฏิบัติ : เชื่อมต่อ Frontend กับ Backend**
+
+### **8.1 การอ่านข้อมูลด้วย fetch()**
+
+จากความรู้ในชั่วโมงที่ 3 ผู้เรียนสามารถเรียก API ด้วยคำสั่ง `fetch()` ได้แล้ว
+
+```
 fetch("http://127.0.0.1:8000/employees")
     .then(response => response.json())
-    .then(data => console.log(data));
+    .then(data => {
+        console.log(data);
+    });
 ```
 
-### 8.2 ตัวอย่างโปรแกรมแสดงข้อมูลพนักงาน
+สิ่งที่เปลี่ยนแปลงจากบทเรียนเดิมคือ URL ของ Web API เท่านั้นในส่วนของการเรียกข้อมูล ส่วนชื่อ Attribute ต้องปรับให้ตรงกับข้อมูลของระบบใหม่
 
-สร้างไฟล์ frontend/index.html
+### **8.2 ตัวอย่างโปรแกรมแสดงข้อมูลพนักงาน**
 
-``` html
+สร้างไฟล์ `index.html` ภายในโฟลเดอร์ `frontend`
+
+```
 <!DOCTYPE html>
 <html>
 <head>
@@ -408,137 +750,287 @@ fetch("http://127.0.0.1:8000/employees")
     <title>Employee Management</title>
 </head>
 <body>
+
 <h2>Employee Management</h2>
-<button onclick="loadData()">Load Employees</button>
+
+<button onclick="loadData()">
+    Load Employees
+</button>
+
 <table border="1">
     <thead>
-        <tr><th>ID</th><th>Name</th><th>Salary</th><th>Department ID</th></tr>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Salary</th>
+            <th>Department ID</th>
+        </tr>
     </thead>
-    <tbody id="employeeTable"></tbody>
+
+    <tbody id="employeeTable">
+    </tbody>
 </table>
+
 <script>
 const API_URL = "http://127.0.0.1:8000";
+
 function loadData() {
     fetch(API_URL + "/employees")
         .then(response => {
             if (!response.ok) {
                 throw new Error("Cannot load data");
             }
+
             return response.json();
         })
         .then(data => {
-            let table = document.getElementById("employeeTable");
+            let table = document.getElementById(
+                "employeeTable"
+            );
+
             table.innerHTML = "";
+
             for (let i = 0; i < data.length; i++) {
                 let employee = data[i];
                 let row = table.insertRow();
-                row.insertCell().textContent = employee.emid;
-                row.insertCell().textContent = employee.name;
-                row.insertCell().textContent = employee.salary;
-                row.insertCell().textContent = employee.depid;
+
+                row.insertCell().textContent =
+                    employee.emid;
+
+                row.insertCell().textContent =
+                    employee.name;
+
+                row.insertCell().textContent =
+                    employee.salary;
+
+                row.insertCell().textContent =
+                    employee.depid;
             }
         })
-        .catch(error => alert(error.message));
+        .catch(error => {
+            alert(error.message);
+        });
 }
 </script>
+
 </body>
 </html>
 ```
 
-### 8.3 การอธิบายโปรแกรม
+### **8.3 การอธิบายโปรแกรม**
 
--   `API_URL` กำหนดตำแหน่ง Backend
--   `fetch()` ส่ง HTTP GET Request
--   `response.ok` ตรวจสอบผลการทำงาน
--   `response.json()` แปลง JSON เป็น JavaScript Object หรือ Array
--   `insertRow()` และ `insertCell()` สร้างตารางด้วย DOM Manipulation
--   `textContent` แสดงข้อมูลเป็นข้อความ
--   `catch()` จัดการข้อผิดพลาด
+ส่วนที่ 1 : กำหนด URL ของ Backend
 
-### 8.4 ผลลัพธ์ที่คาดว่าจะได้รับ
+```
+const API_URL = "http://127.0.0.1:8000";
+```
 
-เมื่อกด Load Employees จะปรากฏตารางข้อมูลพนักงานจาก SQLite ผ่าน API เช่นข้อมูล 5 รายการในหัวข้อ 2.3
+ส่วนนี้ช่วยให้สามารถเปลี่ยนตำแหน่งของ Backend ได้จากตัวแปรเพียงตัวเดียว
 
-### 8.5 เปิด Frontend และ Backend พร้อมกัน
+ส่วนที่ 2 : เรียก Web API
 
-Terminal 1 (backend):
+```
+fetch(API_URL + "/employees")
+```
 
-``` bash
+JavaScript ส่ง HTTP GET Request ไปยัง Backend เพื่อขอข้อมูลพนักงานทั้งหมด
+
+ส่วนที่ 3 : ตรวจสอบผลการทำงาน
+
+```
+if (!response.ok) {
+    throw new Error("Cannot load data");
+}
+```
+
+ตรวจสอบว่า Server สามารถประมวลผลคำขอได้สำเร็จหรือไม่
+
+ส่วนที่ 4 : แปลง JSON Response
+
+```
+return response.json();
+```
+
+แปลงข้อมูล JSON ที่ได้รับจาก Backend เป็น JavaScript Array หรือ Object
+
+ส่วนที่ 5 : แสดงข้อมูลบนหน้าเว็บ
+
+```
+let row = table.insertRow();
+
+row.insertCell().textContent =
+    employee.name;
+```
+
+สร้างแถวและเซลล์ในตารางด้วย DOM Manipulation แล้วนำข้อมูลจาก API มาแสดงผล
+
+### **8.4 ผลลัพธ์ที่คาดว่าจะได้รับ**
+
+127.0.0.1:5500/index.html
+
+# **Employee Management**
+
+Load Employees
+
+| **ID** | **Name** | **Salary** | **Department ID** |
+| ------ | -------- | ---------- | ----------------- |
+
+กด Load Employees เพื่อทดลองแสดงข้อมูล
+
+ตัวอย่างข้างต้นจำลองผลลัพธ์ของหน้าเว็บ เมื่อใช้งานจริง JavaScript จะต้องดึงข้อมูลจาก Backend ที่กำลังทำงานอยู่
+
+### **8.5 การเปิดใช้งาน Frontend และ Backend พร้อมกัน**
+
+**Backend**
+
 python -m uvicorn main:app --reload
-```
 
-Terminal 2 (frontend):
+Port 8000
 
-``` bash
-python -m http.server 5500 --bind 127.0.0.1
-```
+**Frontend**
 
-เปิด http://127.0.0.1:5500/index.html หรือใช้ VS Code Live Server ที่ Port 5500
+python -m http.server 5500
 
-------------------------------------------------------------------------
+Port 5500
 
-## 9. การตรวจสอบข้อมูลใน SQLite
+**Web Browser**
 
-### 9.1 เปิดฐานข้อมูล
+[http://127.0.0.1:5500](http://127.0.0.1:5500?utm_source=chatgpt.com)
 
-ใช้ [DB Browser for SQLite](https://sqlitebrowser.org/) เลือก Open Database → database.db → Browse Data → Employee เพื่อตรวจสอบข้อมูลจริง
+ให้เปิด Terminal สองหน้าต่าง โดยหน้าต่างแรกใช้เปิด Backend จากโฟลเดอร์ `backend` และหน้าต่างที่สองใช้เปิด Frontend จากโฟลเดอร์ `frontend`
 
-### 9.2 Data Persistence
+หากติดตั้ง Live Server ใน Visual Studio Code แล้ว สามารถใช้ Live Server แทนคำสั่ง `python -m http.server 5500` ได้
 
-1.  เพิ่มพนักงานผ่าน Swagger UI
-2.  ตรวจสอบข้อมูลด้วย GET
-3.  ปิด Backend ด้วย Ctrl+C
-4.  เปิด Backend ใหม่
-5.  เรียก GET อีกครั้งและตรวจสอบว่าข้อมูลยังคงอยู่
+## **9. การตรวจสอบข้อมูลในฐานข้อมูล SQLite**
 
-Data Persistence คือการที่ข้อมูลยังคงอยู่แม้โปรแกรมหยุดทำงาน
+### **9.1 การเปิดฐานข้อมูล**
 
-------------------------------------------------------------------------
+ผู้เรียนสามารถใช้โปรแกรม DB Browser for SQLite เพื่อเปิดดูข้อมูลที่ถูกจัดเก็บในฐานข้อมูลจริง
 
-## 10. แนวทางการสาธิตเพิ่มเติมในชั้นเรียน
+[Creating A Migration | Learn Razor Pages](https://images.openai.com/static-rsc-4/21dbJwqdz-cOlv7a3JrDSPTh4LPXoL_vfELuya2FtPMiu6W51jHV7Cbh7lVFwC-oq1y_4E_M_R-34OLDKFnz96mvOP2ciNl50VeQpK94JnyAy_Qi5JsW95arVqOMgq-pJMaETVUz3sJah-g4ACOqM49cDTdHl2RkMkY67HrJQ80?purpose=inline)
 
--   [ ] เรียก GET /departments
--   [ ] เพิ่มพนักงาน 2 คน
--   [ ] แก้ไขเงินเดือนพนักงาน
--   [ ] ทดลองเพิ่มพนักงานด้วย depid ที่ไม่มีจริง
--   [ ] ทดลองลบแผนกที่ยังมีพนักงานสังกัด
--   [ ] แสดงแผนกบนหน้าเว็บด้วย fetch()
--   [ ] แสดงจำนวนพนักงานทั้งหมด
--   [ ] ตรวจสอบข้อมูลด้วย DB Browser for SQLite
--   [ ] ตรวจสอบ Data Persistence หลังเปิดระบบใหม่
+[learnrazorpages.com](https://www.learnrazorpages.com/razor-pages/tutorial/bakery/migration?utm_source=chatgpt.com)
 
-------------------------------------------------------------------------
+ดาวน์โหลดโปรแกรมได้จาก [DB Browser for SQLite](https://sqlitebrowser.org/?utm_source=chatgpt.com)
 
-## 11. สรุปท้ายชั่วโมง
+ขั้นตอนการตรวจสอบข้อมูล
 
-ผู้เรียนเข้าใจ Backend, SQLite, Data Dictionary, Primary Key, Foreign Key, CRUD, REST API และการใช้ Generative AI สร้าง Backend สามารถทดสอบด้วย Swagger UI และเรียก API ด้วย JavaScript fetch() รวมถึงตรวจสอบการจัดเก็บข้อมูลจริงได้
+1. เปิดโปรแกรม DB Browser for SQLite
+2. เลือก Open Database
+3. เลือกไฟล์ `database.db`
+4. เลือก Browse Data
+5. เลือกตาราง Employee
+6. ตรวจสอบข้อมูลที่จัดเก็บ
 
-------------------------------------------------------------------------
+### **9.2 การทดลองความคงอยู่ของข้อมูล (Data Persistence)**
 
-## 12. แผนการจัดการเรียนการสอน 60 นาที
+ให้ผู้เรียนทดลองเพิ่มพนักงานใหม่ผ่าน Swagger UI จากนั้นปิด Backend Server และเปิดใหม่อีกครั้ง
 
-  เวลา     กิจกรรม                                    นาที
-  -------- --------------------------------------- -----
-  0--5     ทบทวน JSON และ API                          5
-  5--10    Frontend, Backend, Database                 5
-  10--20   SQLite, Data Dictionary, PK, FK, CRUD      10
-  20--30   ใช้ Master Prompt                           10
-  30--40   ติดตั้งและเปิด Backend                         10
-  40--50   ทดสอบ Swagger UI                           10
-  50--55   เชื่อมต่อ Frontend                             5
-  55--60   Data Persistence และสรุป                     5
-  รวม                                                 60
+**POST /employees**
 
-## 13. ความเชื่อมโยงระหว่างชั่วโมงที่ 1--5
+เพิ่มข้อมูลพนักงานใหม่
 
-  ชั่วโมง   เนื้อหา
-  ------- ---------------------------------------------------------
-  1       HTML และ CSS
-  2       JavaScript และ DOM
-  3       JSON และ Web API
-  4       AI-generated Backend และ SQLite
-  5       Full Stack Web Application: Frontend CRUD (แนวทางต่อยอด)
+**database.db**
 
-**ข้อกำหนดและข้อจำกัด:** ใช้ Backend แบบไฟล์เดียวสำหรับฝึกในเครื่อง ไม่รวม Authentication หรือ Production Deployment ควรเตรียม Python และเครื่องมือก่อนเรียน พร้อม Backend สำรองที่ผู้สอนตรวจสอบแล้ว ตัวอย่างยังไม่ได้ทดสอบกับ Backend ที่ AI สร้างจริง ค่าเงินเดือนแบบ REAL ใช้เพื่อความง่ายในการสอน ตัวอย่าง ID และข้อมูลอาจแตกต่างจากผลที่ AI สร้าง
+ข้อมูลถูกบันทึกลงไฟล์
 
-**Understand Backend, Generate Backend with AI, and Develop Frontend.**
+Stop Server
+
+Start Server
+
+**GET /employees**
+
+ข้อมูลที่เพิ่มไว้ยังคงอยู่
+
+การที่ข้อมูลยังคงอยู่แม้โปรแกรมหยุดทำงาน เรียกว่า Data Persistence ซึ่งเป็นคุณสมบัติสำคัญของระบบฐานข้อมูล
+
+## **10. แนวทางการสาธิตเพิ่มเติมในชั้นเรียน**
+
+ให้ผู้เรียนทดลองปรับปรุงระบบ Employee Management ดังนี้
+
+**กิจกรรมทดลอง**
+
+0/9 กิจกรรม
+
+เรียก GET /departments ผ่าน Swagger UI
+
+เพิ่มพนักงานใหม่จำนวน 2 คน
+
+แก้ไขเงินเดือนของพนักงานหนึ่งคน
+
+ทดลองเพิ่มพนักงานโดยใช้ depid ที่ไม่มีอยู่จริง
+
+ทดลองลบแผนกที่ยังมีพนักงานสังกัดอยู่
+
+แสดงข้อมูลแผนกบนหน้าเว็บด้วย fetch()
+
+เพิ่มการแสดงจำนวนพนักงานทั้งหมดบนหน้าเว็บ
+
+ตรวจสอบข้อมูลที่เปลี่ยนแปลงด้วย DB Browser for SQLite
+
+ปิดและเปิด Backend ใหม่เพื่อตรวจสอบ Data Persistence
+
+กิจกรรมเหล่านี้มีวัตถุประสงค์เพื่อให้ผู้เรียนเข้าใจพฤติกรรมของ Backend และฐานข้อมูล โดยไม่จำเป็นต้องแก้ไข Source Code ของ Python
+
+## **11. สรุปท้ายชั่วโมง**
+
+ในชั่วโมงนี้ ผู้เรียนได้เรียนรู้ว่า
+
+- Backend คือส่วนที่รับคำขอและประมวลผลข้อมูลจาก Frontend
+- SQLite เป็นฐานข้อมูลที่สามารถจัดเก็บข้อมูลในรูปแบบไฟล์
+- Data Dictionary ใช้กำหนดโครงสร้างข้อมูลของระบบ
+- Primary Key และ Foreign Key ใช้ระบุและเชื่อมโยงข้อมูลระหว่างตาราง
+- CRUD คือการเพิ่ม อ่าน แก้ไข และลบข้อมูล
+- Generative AI สามารถสร้าง Backend จาก Data Dictionary และ Master Prompt
+- FastAPI สามารถสร้าง REST API และ Swagger UI
+- JavaScript สามารถเรียก Backend ด้วย `fetch()` เช่นเดียวกับการเรียก Public API
+- ข้อมูลที่บันทึกลง SQLite สามารถคงอยู่หลังจากปิดโปรแกรม
+
+## **12. แผนการจัดการเรียนการสอน 60 นาที**
+
+| เวลา          | เนื้อหาและกิจกรรม                        | ระยะเวลา    |
+| ------------- | ---------------------------------------- | ----------- |
+| นาทีที่ 0–5   | ทบทวน JSON และ Web API                   | 5 นาที      |
+| นาทีที่ 5–10  | แนวคิด Frontend, Backend และ Database    | 5 นาที      |
+| นาทีที่ 10–20 | SQLite, Data Dictionary, PK, FK และ CRUD | 10 นาที     |
+| นาทีที่ 20–30 | ใช้ Master Prompt สร้าง Backend          | 10 นาที     |
+| นาทีที่ 30–40 | ติดตั้งและเปิด Backend                   | 10 นาที     |
+| นาทีที่ 40–50 | ทดสอบ CRUD ผ่าน Swagger UI               | 10 นาที     |
+| นาทีที่ 50–55 | เชื่อมต่อ Frontend ด้วย Fetch API        | 5 นาที      |
+| นาทีที่ 55–60 | ตรวจสอบ Data Persistence และสรุป         | 5 นาที      |
+| **รวม**       |                                          | **60 นาที** |
+
+## **13. ความเชื่อมโยงระหว่างชั่วโมงที่ 1–5**
+
+## **1**
+
+HTML และ CSS
+
+สร้างโครงสร้างและจัดรูปแบบหน้าเว็บ
+
+## **2**
+
+JavaScript และ DOM
+
+เพิ่มการโต้ตอบและเปลี่ยนแปลงหน้าเว็บ
+
+## **3**
+
+JSON และ Web API
+
+ดึงข้อมูลจาก Public API
+
+## **4**
+
+**AI-generated Backend และ SQLite**
+
+สร้าง API ของตนเองและจัดเก็บข้อมูลจริง
+
+## **5**
+
+Full Stack Web Application
+
+พัฒนา Frontend สำหรับจัดการข้อมูล CRUD อย่างสมบูรณ์
+
+**ข้อกำหนดในการออกแบบบทเรียน:** เนื้อหานี้ใช้โครงสร้างการอธิบาย แนวคิด ตัวอย่างโปรแกรม กิจกรรมปฏิบัติ และการสรุปท้ายชั่วโมงตาม `module-3.md` โดยเพิ่มเนื้อหา Backend และ SQLite ตามที่ได้กำหนดร่วมกัน ส่วนหัวข้อชั่วโมงที่ 5 เป็นแนวทางเสนอสำหรับการต่อยอด
+
