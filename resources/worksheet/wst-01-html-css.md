@@ -19,7 +19,7 @@ student-management/
     └── school.png
 ```
 
-เตรียมรูปภาพสมมติชื่อ school.png เปิดโฟลเดอร์ด้วย VS Code และเปิด index.html ผ่าน Live Server ทุกขั้นตอนให้บันทึกไฟล์และตรวจสอบผลก่อนดำเนินการต่อ
+เตรียมรูปภาพสมมติชื่อ school.png เปิดโฟลเดอร์ด้วย VS Code และเปิด index.html ผ่าน Live Server (ติดตั้ง plugin) ทุกขั้นตอนให้บันทึกไฟล์และตรวจสอบผลก่อนดำเนินการต่อ
 
 ## Step 1 — HTML Document (4 นาที)
 
