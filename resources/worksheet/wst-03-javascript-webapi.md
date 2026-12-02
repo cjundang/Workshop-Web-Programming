@@ -214,7 +214,7 @@ preventDefault ป้องกันการ submit แบบปกติที
 
 
 ต้องการ อ่านข้อมูลจาก form แล้วป้อนในตาราง 
-```
+```JavaScript
 const form = document.getElementById("studentForm");
 form.addEventListener("submit", function (event) {
   event.preventDefault();
