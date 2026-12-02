@@ -1,4 +1,4 @@
-[ลงชื่อ](https://docs.google.com/spreadsheets/d/1GEUGpVWLn6DbL4Xoxrw1khMeboztI5X1I2knWpWb5z8/edit?usp=sharing)
+[ส่งงงาน ก่อน 14 ธค 69](https://docs.google.com/forms/d/e/1FAIpQLSej7jXlB6AO8ccop9xKtmhKhX1VPGcWm5gqZ84pCGGrX9ab8g/viewform?usp=publish-editor)
 
 # การพัฒนาเว็บแอปพลิเคชันเบื้องต้น (Introduction to Web Application Development)
 
