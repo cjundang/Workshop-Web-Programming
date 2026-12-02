@@ -212,6 +212,24 @@ form.addEventListener("submit", function (event) {
 
 preventDefault ป้องกันการ submit แบบปกติที่ทำให้หน้าโหลดใหม่ value อ่านค่าจาก input; trim ตัดช่องว่างหัวท้าย ทดลองกรอก Narin และ narin@example.com ตรวจสอบ Object ใน Console
 
+
+ต้องการ อ่านข้อมูลจาก form แล้วป้อนในตาราง 
+```
+const form = document.getElementById("studentForm");
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const n = readForm();
+  console.log(n);
+  const nextId = Math.max(...students.map(s => s.id)) + 1;
+  students.push({ id: nextId, name: n.name, email: n.email });
+  renderTable(students);
+
+  showMessage("Form submitted", "success");
+});
+
+```
+
 ## Step 7 — JSON Serialization (5 นาที)
 ทดลองใน Console
 
