@@ -205,6 +205,9 @@ README.md
 
 ให้ผู้เรียนคัดลอก Prompt ต่อไปนี้ไปยัง Generative AI
 
+
+
+
 # MASTER PROMPT: Backend Generator
 
 คุณคือ Backend Developer ที่เชี่ยวชาญ Python, FastAPI และ SQLite
